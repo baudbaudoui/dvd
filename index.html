@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang=fr><head>
+<meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name=theme-color content="#4f46e5">
+<title>Heures perso</title>
+<link rel=manifest href=manifest.webmanifest>
+<link rel=icon href=icon.svg type="image/svg+xml">
+<link rel=apple-touch-icon href=icon.svg>
+<meta name=apple-mobile-web-app-capable content=yes>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px system-ui,sans-serif;background:#eef1f7;color:#0f172a}
+header{background:#4f46e5;color:#fff;padding:14px 16px}
+h1{margin:0 0 2px;font-size:17px}#tt{font-size:26px;font-weight:700}#tm{opacity:.9;font-size:12px}
+nav{display:flex;gap:6px;max-width:760px;margin:10px auto 0;padding:0 12px}
+nav button{flex:1;font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;background:#fff;color:#64748b}
+.on{background:#4f46e5!important;color:#fff!important}
+main{max-width:760px;margin:auto;padding:12px;display:none}main.show{display:block}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;overflow-x:auto}
+.wn{display:flex;gap:8px;margin:0 0 10px;align-items:center}.wn div{flex:1;text-align:center;font-weight:700}
+.wb{padding:8px 14px;font:inherit;font-weight:700;border:0;border-radius:10px;background:#fff;color:#4f46e5}
+label{display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin:0 0 6px}
+select,input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc}
+#clock{font-size:44px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:14px 0 6px;letter-spacing:2px}
+.act{width:100%;font:inherit;font-weight:700;font-size:17px;padding:14px;border:0;border-radius:12px;background:#4f46e5;color:#fff}
+.stop{background:#e11d48}
+.empty{color:#64748b;text-align:center;font-size:13px}
+table{border-collapse:collapse;width:100%}
+th{font-size:10px;color:#64748b;padding:4px 1px}td{padding:2px;text-align:center;border-top:1px solid #f1f5f9}
+td.d{text-align:left;font-weight:600;font-size:12px;white-space:nowrap}
+td input{width:40px;padding:7px 1px;text-align:center;font-size:13px}
+.h{font-weight:700;color:#4f46e5}
+#big{font-size:40px;font-weight:800;text-align:center}
+#bigsub{text-align:center;color:#64748b;font-size:13px;margin:2px 0 14px}
+#bars{display:flex;align-items:flex-end;gap:6px;height:110px;padding:0 4px;border-bottom:1px solid #e2e8f0}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar{width:100%;max-width:34px;background:#4f46e5;border-radius:6px 6px 0 0}
+.bcol span{font-size:10px;color:#64748b;margin-top:4px}
+.bcol span.today{color:#4f46e5;font-weight:700}
+.srow{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #f1f5f9}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sname{flex:1;font-weight:600}
+.pct{color:#64748b;font-size:12px;width:36px;text-align:right}
+</style></head><body>
+<header><h1>Heures perso</h1><div id=tt>0 h</div><div id=tm></div></header>
+<nav><button class=on onclick=tab(0)>Chrono</button><button onclick=tab(1)>Semaine</button><button onclick=tab(2)>Stats</button></nav>
+<main id=p0 class=show>
+<div class=card>
+<label for=cs>Matière du chrono</label>
+<select id=cs><option>Maths</option><option>Chimie</option><option>Physique</option><option>Français</option><option>Anglais</option><option>SI</option><option>Info</option></select>
+<div id=clock>00:00:00</div>
+<button id=cb class=act onclick=chrono()>Démarrer</button>
+<p id=ci class=empty>Le temps s'enregistre automatiquement aujourd'hui dans la grille.</p>
+</div>
+</main>
+<main id=p1>
+<div class=wn><button class=wb onclick=nav(-1)>‹</button><div id=wl></div><button class=wb id=nx onclick=nav(1)>›</button></div>
+<div class=card><table id=g></table></div>
+</main>
+<main id=p2>
+<div class=card>
+<div id=big>0 h</div><div id=bigsub></div>
+<div id=bars></div>
+<div id=subs style="margin-top:12px"></div>
+</div>
+</main>
+<script>
+const K='hp15',KR='hp15run',S=['Maths','Chimie','Physique','Français','Anglais','SI','Info'],D=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+let L,o=0;
+try{L=JSON.parse(localStorage.getItem(K))}catch(e){}if(!L||typeof L!='object'||Array.isArray(L))L={};
+const $=i=>document.getElementById(i),p=n=>String(n).padStart(2,'0'),sv=()=>{try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}};
+const iso=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+const mon=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fh=h=>{const H=Math.floor(h),m=Math.round((h-H)*60);return m?H+' h '+p(m):H+' h'};
+const curW=()=>iso(mon(add(new Date(),o*7))),curD=()=>iso(new Date());
+function set(e){const w=e.dataset.w,d=e.dataset.d,s=e.dataset.s,v=+e.value;L[w]=L[w]||{};L[w][d]=L[w][d]||{};if(isFinite(v)&&v>0&&v<=24)L[w][d][s]=v;else delete L[w][d][s];if(!Object.keys(L[w][d]).length)delete L[w][d];if(!Object.keys(L[w]).length)delete L[w];sv();tot()}
+function nav(d){o+=d;if(o>0)o=0;ren();stats()}
+function tab(i){document.querySelectorAll('nav button').forEach((b,j)=>b.className=j===i?'on':'');['p0','p1','p2'].forEach((id,j)=>$(id).className=j===i?'show':'');if(i===1)ren();if(i===2)stats()}
+function ren(){const m=mon(add(new Date(),o*7)),w=iso(m);let h=`<tr><th></th>${S.map(s=>`<th>${s.slice(0,4)}</th>`).join('')}</tr>`;
+for(let i=0;i<7;i++){const d=add(m,i),ds=iso(d),dy=(L[w]&&L[w][ds])||{};h+=`<tr><td class=d>${D[i]} ${ds.slice(8)}/${ds.slice(5,7)}</td>${S.map(s=>`<td><input data-w=${w} data-d=${ds} data-s=${s} oninput=set(this) type=number inputmode=decimal min=0 max=24 step=.25${dy[s]?` value=${dy[s]}`:''}></td>`).join('')}</tr>`}
+h+=`<tr><td class=d>Total</td>${S.map(s=>`<td class=h id=t${s}>0</td>`).join('')}</tr>`;
+$('g').innerHTML=h;const e=add(m,6);$('wl').textContent=(o?'Semaine du ':'Cette semaine ')+m.getDate()+'/'+p(m.getMonth()+1)+' – '+e.getDate()+'/'+p(e.getMonth()+1);$('nx').style.display=o>=0?'none':'block';tot()}
+function tot(){const w=curW(),W=L[w]||{};let wt=0,all=0,n=0;
+S.forEach(s=>{let st=0;for(const d in W)if(W[d][s])st+=W[d][s];wt+=st;const e=$('t'+s);if(e)e.textContent=fh(st)});
+for(const a in L){n++;for(const d in L[a])for(const s in L[a][d])all+=L[a][d][s]}
+$('tt').textContent=fh(wt);$('tm').textContent='Total '+fh(all)+' · '+n+' sem.'}
+let run=null,timer=null;
+const fmtT=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=Math.floor(s%60);return p(h)+':'+p(m)+':'+p(ss)};
+function tick(){if(run)$('clock').textContent=fmtT((Date.now()-run.t)/1000)}
+function chrono(){
+if(run){const s=run.s,h=Math.round((Date.now()-run.t)/1000/36)/100;run=null;try{localStorage.removeItem(KR)}catch(e){};clearInterval(timer);timer=null;
+$('cb').textContent='Démarrer';$('cb').className='act';$('clock').textContent='00:00:00';
+if(h>0){const w=curW(),d=curD();L[w]=L[w]||{};L[w][d]=L[w][d]||{};L[w][d][s]=(L[w][d][s]||0)+h;sv();$('ci').textContent='✅ Ajouté '+fh(h)+' à '+s+' (aujourd’hui)';ren();stats()}else $('ci').textContent='';
+}else{run={s:$('cs').value,t:Date.now()};try{localStorage.setItem(KR,JSON.stringify(run))}catch(e){};$('cb').textContent='Arrêter';$('cb').className='act stop';$('ci').textContent='⏱ Chrono en cours : '+run.s+'…';tick();timer=setInterval(tick,1000)}
+}
+try{const r=JSON.parse(localStorage.getItem(KR));if(r&&r.s&&r.t){run=r;if(S.includes(r.s))$('cs').value=r.s;$('cb').textContent='Arrêter';$('cb').className='act stop';$('ci').textContent='⏱ Chrono en cours : '+r.s+'…';tick();timer=setInterval(tick,1000)}}catch(e){}
+function col(s){const c=['#4f46e5','#7c3aed','#0ea5e9','#10b981','#f59e0b','#ef4444','#64748b'];return c[S.indexOf(s)%7]}
+function stats(){const m=mon(add(new Date(),o*7)),w=iso(m),W=L[w]||{};let wt=0;const days=[];
+for(let i=0;i<7;i++){const ds=iso(add(m,i)),day=W[ds]||{};let dt=0;Object.values(day).forEach(h=>dt+=h);wt+=dt;days.push({lab:D[i],h:dt})}
+const per={};S.forEach(s=>per[s]=0);for(const d in W)for(const s in W[d])per[s]+=W[d][s];
+const mx=Math.max(1,...days.map(x=>x.h)),today=(new Date().getDay()+6)%7;
+$('big').textContent=fh(wt);$('bigsub').textContent=(o?'Semaine du ':'Cette semaine')+' · moyenne '+fh(wt/7)+'/jour';
+$('bars').innerHTML=days.map((x,i)=>`<div class=bcol><div class=bar style="height:${Math.max(2,Math.round(x.h/mx*92))}px"></div><span class="${o===0&&i===today?'today':''}">${x.lab}</span></div>`).join('');
+const ks=Object.keys(per).sort((a,b)=>per[b]-per[a]);
+$('subs').innerHTML=ks.map(s=>`<div class=srow><span class=dot style="background:${col(s)}"></span><span class=sname>${s}</span><span class=h>${fh(per[s])}</span><span class=pct>${wt?Math.round(per[s]/wt*100):0}%</span></div>`).join('')}
+ren();stats();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

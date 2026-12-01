@@ -86,11 +86,12 @@ for(const a in L){n++;for(const d in L[a])for(const s in L[a][d])all+=L[a][d][s]
 $('tt').textContent=fh(wt);$('tm').textContent='Total '+fh(all)+' · '+n+' sem.'}
 let run=null,timer=null;
 const fmtT=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=Math.floor(s%60);return p(h)+':'+p(m)+':'+p(ss)};
+const calUrl=(s,t0,t1)=>{const f=d=>{const x=new Date(d);return x.getFullYear()+p(x.getMonth()+1)+p(x.getDate())+'T'+p(x.getHours())+p(x.getMinutes())+p(x.getSeconds())};return 'https://calendar.google.com/calendar/u/0/r/eventedit?action=TEMPLATE&text='+encodeURIComponent('Travail perso · '+s)+'&dates='+f(t0)+'/'+f(t1)+'&details='+encodeURIComponent('Durée : '+fh((t1-t0)/36e5)+' — app Heures perso')};
 function tick(){if(run)$('clock').textContent=fmtT((Date.now()-run.t)/1000)}
 function chrono(){
-if(run){const s=run.s,h=Math.round((Date.now()-run.t)/1000/36)/100;run=null;try{localStorage.removeItem(KR)}catch(e){};clearInterval(timer);timer=null;
+if(run){const s=run.s,t0=run.t,h=Math.round((Date.now()-t0)/1000/36)/100;run=null;try{localStorage.removeItem(KR)}catch(e){};clearInterval(timer);timer=null;
 $('cb').textContent='Démarrer';$('cb').className='act';$('clock').textContent='00:00:00';
-if(h>0){const w=curW(),d=curD();L[w]=L[w]||{};L[w][d]=L[w][d]||{};L[w][d][s]=(L[w][d][s]||0)+h;sv();$('ci').textContent='✅ Ajouté '+fh(h)+' à '+s+' (aujourd’hui)';ren();stats()}else $('ci').textContent='';
+if(h>0){const w=curW(),d=curD();L[w]=L[w]||{};L[w][d]=L[w][d]||{};L[w][d][s]=(L[w][d][s]||0)+h;sv();const u=calUrl(s,t0,Date.now());try{window.open(u,'_blank')}catch(e){};$('ci').innerHTML='✅ Ajouté '+fh(h)+' à '+s+' (aujourd’hui) — <a href="'+u+'">📅 ouvrir dans le calendrier</a>';ren();stats()}else $('ci').textContent='';
 }else{run={s:$('cs').value,t:Date.now()};try{localStorage.setItem(KR,JSON.stringify(run))}catch(e){};$('cb').textContent='Arrêter';$('cb').className='act stop';$('ci').textContent='⏱ Chrono en cours : '+run.s+'…';tick();timer=setInterval(tick,1000)}
 }
 try{const r=JSON.parse(localStorage.getItem(KR));if(r&&r.s&&r.t){run=r;if(S.includes(r.s))$('cs').value=r.s;$('cb').textContent='Arrêter';$('cb').className='act stop';$('ci').textContent='⏱ Chrono en cours : '+r.s+'…';tick();timer=setInterval(tick,1000)}}catch(e){}

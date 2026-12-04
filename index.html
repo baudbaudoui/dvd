@@ -69,6 +69,10 @@ td input{width:40px;padding:7px 1px;text-align:center;font-size:13px}
 <div id=subs></div>
 <h3 style="margin:14px 0 6px;font-size:12px;color:#64748b;text-transform:uppercase">Objectifs hebdo (heures)</h3>
 <div id=objs></div>
+<h3 style="margin:14px 0 6px;font-size:12px;color:#64748b;text-transform:uppercase">Import / Export des données</h3>
+<textarea id=imp rows=3 style="width:100%;font:12px monospace" placeholder="Colle ici un JSON exporté (ancienne appli) pour l'importer"></textarea>
+<div style="display:flex;gap:6px;margin-top:6px"><button class=wb onclick=exp()>📤 Exporter</button><button class=wb onclick=imp()>📥 Importer</button></div>
+<p id=im class=empty></p>
 </div>
 </main>
 <script>
@@ -118,6 +122,13 @@ $('wbars').innerHTML=wks.length?wks.map((w,i)=>`<div class=bcol><div class=bar s
 const ks=[...S].sort((a,b)=>((per[b]/(+OBJ[b]||1))-(per[a]/(+OBJ[a]||1))));
 $('subs').innerHTML=ks.map(s=>{const obj=+OBJ[s]||0,h=per[s],pc=obj?Math.min(100,Math.round(h/obj*100)):0;return `<div class=prow><span class=pname>${s}</span><div class=pbar><div class=pfill style="width:${pc}%;background:${col(s)}"></div></div><span class=plabel>${fh(h)} / ${fh(obj)} · ${pc}%</span></div>`}).join('');
 $('objs').innerHTML=S.map(s=>`<div class=objrow><span>${s}</span><input type=number inputmode=decimal min=0 max=40 step=.25 value="${OBJ[s]||0}" onchange="OBJ['${s}']=+this.value||0;try{localStorage.setItem('hp15obj',JSON.stringify(OBJ))}catch(e){};graphe();tot()"></div>`).join('')}
+function exp(){const t=$('imp');t.value=JSON.stringify(L);t.select();try{document.execCommand('copy')}catch(e){}}
+function imp(){try{const d=JSON.parse($('imp').value);if(!d||typeof d!='object')throw 0;let n=0;
+for(const w in d){const days=d[w];if(!days||typeof days!='object')continue;
+for(const k in days){const v=days[k];
+if(typeof v=='number'){L[w]=L[w]||{};L[w][w]=L[w][w]||{};L[w][w][k]=(L[w][w][k]||0)+v;n++}
+else if(v&&typeof v=='object'){L[w]=L[w]||{};L[w][k]=L[w][k]||{};for(const s in v){L[w][k][s]=(L[w][k][s]||0)+(+v[s]||0);n++}}}}
+if(!n)throw 0;sv();ren();graphe();$('im').textContent='✅ '+n+' valeurs importées';$('imp').value=''}catch(e){$('im').textContent='❌ JSON invalide'}}
 ren();graphe();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>

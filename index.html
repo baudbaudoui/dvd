@@ -32,7 +32,7 @@ td input{width:40px;padding:7px 1px;text-align:center;font-size:13px}
 #big{font-size:40px;font-weight:800;text-align:center}
 #bigsub{text-align:center;color:#64748b;font-size:13px;margin:2px 0 14px}
 #bars,#wbars{display:flex;align-items:flex-end;gap:6px;height:110px;padding:0 4px;border-bottom:1px solid #e2e8f0}
-.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer}
 .bar{width:100%;max-width:34px;background:#4f46e5;border-radius:6px 6px 0 0}
 .bcol span{font-size:10px;color:#64748b;margin-top:4px}
 .bcol span.today{color:#4f46e5;font-weight:700}
@@ -65,6 +65,7 @@ td input{width:40px;padding:7px 1px;text-align:center;font-size:13px}
 <div id=bars></div>
 <h3 style="margin:14px 0 6px;font-size:12px;color:#64748b;text-transform:uppercase">Par semaine (total, historique)</h3>
 <div id=wbars></div>
+<div id=bdet class=empty style="margin-top:10px">👆 Clique sur un bâton (jour ou semaine) pour voir le détail des heures.</div>
 <h3 style="margin:14px 0 6px;font-size:12px;color:#64748b;text-transform:uppercase">Par matière — % de l'objectif acquis (semaine affichée)</h3>
 <div id=subs></div>
 <h3 style="margin:14px 0 6px;font-size:12px;color:#64748b;text-transform:uppercase">Objectifs hebdo (heures)</h3>
@@ -73,7 +74,7 @@ td input{width:40px;padding:7px 1px;text-align:center;font-size:13px}
 <textarea id=imp rows=3 style="width:100%;font:12px monospace" placeholder="Colle ici un JSON exporté (ancienne appli) pour l'importer"></textarea>
 <div style="display:flex;gap:6px;margin-top:6px"><button class=wb onclick=exp()>📤 Exporter</button><button class=wb onclick=imp()>📥 Importer</button></div>
 <p id=im class=empty></p>
-<p class=empty>version v5 — si l'onglet Graphe n'apparaît pas : recharge la page</p>
+<p class=empty>version v6 — bâtons cliquables (détail des heures au clic)</p>
 </div>
 </main>
 <script>
@@ -117,9 +118,9 @@ for(let i=0;i<7;i++){const ds=iso(add(m,i)),day=W[ds]||{};let dt=0;Object.values
 const per={};S.forEach(s=>per[s]=0);for(const d in W)for(const s in W[d])per[s]+=W[d][s];
 const mx=Math.max(1,...days.map(x=>x.h)),today=(new Date().getDay()+6)%7,ot=objTot(),pct=ot?Math.round(wt/ot*100):0;
 $('big').textContent=fh(wt);$('bigsub').textContent=(o?'Semaine du ':'Cette semaine')+' · objectif '+fh(ot)+' · acquis '+pct+'% · moy '+fh(wt/7)+'/jour';
-$('bars').innerHTML=days.map((x,i)=>`<div class=bcol><div class=bar style="height:${Math.max(2,Math.round(x.h/mx*92))}px"></div><span class="${o===0&&i===today?'today':''}">${x.lab}</span></div>`).join('');
+$('bars').innerHTML=days.map((x,i)=>`<div class=bcol onclick="detD(${i})"><div class=bar style="height:${Math.max(2,Math.round(x.h/mx*92))}px"></div><span class="${o===0&&i===today?'today':''}">${x.lab}</span></div>`).join('');
 const wks=Object.keys(L).filter(w=>L[w]&&Object.keys(L[w]).length).sort(),wtt=wks.map(w=>Object.values(L[w]).reduce((a,d)=>a+Object.values(d).reduce((x,y)=>x+y,0),0)),wmx=Math.max(1,...wtt);
-$('wbars').innerHTML=wks.length?wks.map((w,i)=>`<div class=bcol><div class=bar style="height:${Math.max(2,Math.round(wtt[i]/wmx*92))}px"></div><span>${w.slice(8)}/${w.slice(5,7)}</span></div>`).join(''):'<p class=empty>Aucune semaine enregistrée.</p>';
+$('wbars').innerHTML=wks.length?wks.map((w,i)=>`<div class=bcol onclick="detW('${w}')"><div class=bar style="height:${Math.max(2,Math.round(wtt[i]/wmx*92))}px"></div><span>${w.slice(8)}/${w.slice(5,7)}</span></div>`).join(''):'<p class=empty>Aucune semaine enregistrée.</p>';
 const ks=[...S].sort((a,b)=>((per[b]/(+OBJ[b]||1))-(per[a]/(+OBJ[a]||1))));
 $('subs').innerHTML=ks.map(s=>{const obj=+OBJ[s]||0,h=per[s],pc=obj?Math.min(100,Math.round(h/obj*100)):0;return `<div class=prow><span class=pname>${s}</span><div class=pbar><div class=pfill style="width:${pc}%;background:${col(s)}"></div></div><span class=plabel>${fh(h)} / ${fh(obj)} · ${pc}%</span></div>`}).join('');
 $('objs').innerHTML=S.map(s=>`<div class=objrow><span>${s}</span><input type=number inputmode=decimal min=0 max=40 step=.25 value="${OBJ[s]||0}" onchange="OBJ['${s}']=+this.value||0;try{localStorage.setItem('hp15obj',JSON.stringify(OBJ))}catch(e){};graphe();tot()"></div>`).join('')}
@@ -130,6 +131,8 @@ for(const k in days){const v=days[k];
 if(typeof v=='number'){L[w]=L[w]||{};L[w][w]=L[w][w]||{};L[w][w][k]=(L[w][w][k]||0)+v;n++}
 else if(v&&typeof v=='object'){L[w]=L[w]||{};L[w][k]=L[w][k]||{};for(const s in v){L[w][k][s]=(L[w][k][s]||0)+(+v[s]||0);n++}}}}
 if(!n)throw 0;sv();ren();graphe();$('im').textContent='✅ '+n+' valeurs importées';$('imp').value=''}catch(e){$('im').textContent='❌ JSON invalide'}}
+function detD(i){const m=mon(add(new Date(),o*7)),ds=iso(add(m,i)),day=(L[curW()]&&L[curW()][ds])||{};let t=0;const parts=[];S.forEach(s=>{if(day[s]>0){t+=day[s];parts.push(s+' '+fh(day[s]))}});$('bdet').innerHTML='<b>'+D[i]+' '+ds.slice(8)+'/'+ds.slice(5,7)+' — '+fh(t)+'</b>'+(parts.length?'<br>'+parts.join(' · '):'<br>aucune heure')}
+function detW(w){const W=L[w]||{};let t=0;const per={};S.forEach(s=>per[s]=0);for(const d in W)for(const s in W[d])if(W[d][s]>0){per[s]+=W[d][s];t+=W[d][s]}$('bdet').innerHTML='<b>Semaine du '+w.slice(8)+'/'+w.slice(5,7)+' — '+fh(t)+'</b><br>'+(S.filter(s=>per[s]>0).map(s=>s+' '+fh(per[s])).join(' · ')||'aucune heure')}
 ren();graphe();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
